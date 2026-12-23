@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; form-action 'none'; base-uri 'none'">
+<title>Sign forms</title>
+<style>
+:root{--ink:#14202b;--soft:#52616e;--line:#cfd8de;--bg:#eef3f4;--card:#fff;--go:#0b6470;--bad:#a4261d;--ok:#1d6b3c;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:1.9rem;line-height:1.2;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance;outline:0}h2{font-size:1.15rem;margin:0}p{margin:0}
+.lede{color:var(--soft);max-width:60ch}
+form.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:22px;display:grid;gap:16px}
+.small{max-width:520px}
+label{display:grid;gap:6px;font-weight:600}label.check{grid-template-columns:28px 1fr;align-items:start;font-weight:500;gap:10px}
+input:not([type=checkbox]){font:inherit;width:100%;padding:12px;border:1px solid #8a99a4;border-radius:9px;background:#fff;color:var(--ink)}
+input[type=checkbox]{width:24px;height:24px;margin:2px 0 0;accent-color:var(--go)}
+button{font:600 1rem/1.2 inherit;font-family:inherit;min-height:48px;padding:12px 20px;border-radius:9px;border:1px solid var(--go);background:var(--go);color:#fff;cursor:pointer}
+button.plain{background:#fff;color:var(--go)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #e2a100;outline-offset:2px}
+.err{color:var(--bad);font-weight:600}.err:empty,#saveNote:empty{display:none}.ok{color:var(--ok);font-weight:600}.todo{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.bar{position:sticky;top:0;background:var(--bg);padding:12px 0;margin-top:14px;z-index:1;border-bottom:1px solid var(--line)}.bar b{margin-right:auto}
+#forms{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:16px}
+#forms li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+#forms div{display:grid;gap:10px;align-content:start;justify-items:start}
+canvas{display:block;width:100%;height:auto}#forms canvas,#page{border:1px solid var(--line);background:#fff}
+#page{margin-top:18px}
+#pad{height:210px;border:2px solid var(--ink);border-radius:9px;background:#fff;touch-action:none;cursor:crosshair}
+@media(max-width:640px){#forms li{grid-template-columns:1fr}h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<main>
+<section id="open">
+  <h1 tabindex="-1">Sign forms on this device</h1>
+  <p class="lede">Open a PDF, hand the device to each client to sign their own page, then save the signed copy. The forms stay on this device and are never uploaded.</p>
+  <form id="openForm" class="card small" autocomplete="off">
+    <label>PDF with the forms<input id="file" type="file" accept="application/pdf,.pdf"></label>
+    <label>PDF password<input id="password" type="password" autocomplete="off"></label>
+    <p class="err" id="openError" role="alert"></p>
+    <button id="openBtn">Open the forms</button>
+  </form>
+</section>
+<section id="staff" hidden>
+  <h1 tabindex="-1">Forms to sign</h1>
+  <p class="lede">Staff only. Check the name on the form, then hand the device to that client. They’ll see only their own page.</p>
+  <div class="bar row"><b id="count"></b><button id="close" class="plain">Close</button><button id="save">Save signed PDF</button></div>
+  <p id="saveNote" role="status" style="margin-top:14px"></p>
+  <ol id="forms"></ol>
+</section>
+<section id="client" hidden>
+  <h1 tabindex="-1">Please check and sign your form</h1>
+  <p class="lede">Read the form below. If the name and details are yours, sign underneath it.</p>
+  <canvas id="page" role="img" aria-label="Your form"></canvas>
+  <form id="signForm" class="card" autocomplete="off">
+    <div style="display:grid;gap:6px"><b>Your signature</b><canvas id="pad" role="img" aria-label="Signature box. Draw your signature here."></canvas></div>
+    <div class="row"><button type="button" id="clear" class="plain">Clear signature</button></div>
+    <label>Your full name<input id="name" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+    <label class="check"><input id="agree" type="checkbox"><span>I’m the person named on this form, I’ve read it, and I’m signing it electronically. Today’s date and time will be added.</span></label>
+    <p class="err" id="signError" role="alert"></p>
+    <div class="row"><button>Sign my form</button><button type="button" id="notMine" class="plain">This isn’t my form</button></div>
+  </form>
+</section>
+<section id="done" hidden>
+  <h1 tabindex="-1" id="doneTitle"></h1>
+  <p class="lede" id="doneText"></p>
+  <form id="backForm" class="card small" autocomplete="off">
+    <label>Staff: enter the PDF password to continue<input id="backPassword" type="password" autocomplete="off"></label>
+    <p class="err" id="backError" role="alert"></p>
+    <button>Back to the forms</button>
+  </form>
+</section>
+</main>
+<script>/*APP*/</script>
+</body>
+</html>
